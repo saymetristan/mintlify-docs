@@ -1,55 +1,84 @@
-# Mintlify Starter Kit
+# Veripay Docs (Mintlify)
 
-Use the starter kit to get your docs deployed and ready to customize.
+Documentación pública de Veripay servida por [Mintlify](https://mintlify.com).
 
-Click the green **Use this template** button at the top of this repo to copy the Mintlify starter kit. The starter kit contains examples with
+- **Repo:** [`saymetristan/mintlify-docs`](https://github.com/saymetristan/mintlify-docs) (este repo, dedicado para Mintlify)
+- **URL pública:** <https://docs.veripay.datagora.mx>
+- **Código del producto:** repo `veripay` (Next.js gateway)
 
-- Guide pages
-- Navigation
-- Customizations
-- API reference pages
-- Use of popular components
+## Estructura
 
-**[Follow the full quickstart guide](https://starter.mintlify.com/quickstart)**
+```
+.
+├── docs.json                   # Config global Mintlify (tema, navbar, navegación, OpenAPI)
+├── index.mdx                   # Landing
+├── quickstart.mdx              # Primera llamada en 5 min
+├── concepts/
+│   ├── authentication.mdx
+│   ├── rate-limits.mdx
+│   ├── errors.mdx
+│   └── inference.mdx
+├── guides/
+│   ├── api-keys.mdx
+│   ├── examples.mdx
+│   └── changelog.mdx
+├── api-reference/
+│   ├── introduction.mdx
+│   └── openapi.json            # Spec OpenAPI 3.1 → autogenera todas las páginas
+├── logo/
+│   ├── light.svg
+│   └── dark.svg
+└── favicon.svg
+```
 
-## AI-assisted writing
-
-Set up your AI coding tool to work with Mintlify:
+## Desarrollo local
 
 ```bash
-npx skills add https://mintlify.com/docs
-```
-
-This command installs Mintlify's documentation skill for your configured AI tools like Claude Code, Cursor, Windsurf, and others. The skill includes component reference, writing standards, and workflow guidance.
-
-See the [AI tools guides](/ai-tools) for tool-specific setup.
-
-## Development
-
-Install the [Mintlify CLI](https://www.npmjs.com/package/mint) to preview your documentation changes locally. To install, use the following command:
-
-```
+# Instalar CLI (Node 20+)
 npm i -g mint
-```
 
-Run the following command at the root of your documentation, where your `docs.json` is located:
-
-```
+# Desde la raíz del repo
 mint dev
+# → http://localhost:3000
 ```
 
-View your local preview at `http://localhost:3000`.
+## Validar OpenAPI y links
 
-## Publishing changes
+```bash
+mint validate          # Valida openapi.json
+mint broken-links      # Detecta links rotos
+```
 
-Install our GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app) to propagate changes from your repo to your deployment. Changes are deployed to production automatically after pushing to the default branch.
+## Deploy
 
-## Need help?
+Mintlify despliega automáticamente al hacer push al branch principal una vez que conectes el repo en <https://dashboard.mintlify.com>.
 
-### Troubleshooting
+### Setup inicial (una sola vez)
 
-- If your dev environment isn't running: Run `mint update` to ensure you have the most recent version of the CLI.
-- If a page loads as a 404: Make sure you are running in a folder with a valid `docs.json`.
+1. Conectar este repo (`saymetristan/mintlify-docs`) en <https://dashboard.mintlify.com>.
+2. Root del proyecto Mintlify: **`/`** (la raíz del repo).
+3. Configurar el dominio personalizado `docs.veripay.datagora.mx` con CNAME a `cname.mintlify.app`.
+4. Confirmar que el preview en `<project>.mintlify.app` se vea bien antes de propagar el dominio.
 
-### Resources
-- [Mintlify documentation](https://mintlify.com/docs)
+### CI
+
+Cada `git push` a `main` dispara un nuevo deploy automático. No necesitas action manual.
+
+## Migración desde Docusaurus
+
+Esta documentación reemplaza el sitio Docusaurus que vivía en `check-cep/docs/`. La equivalencia de páginas es:
+
+| Docusaurus | Mintlify |
+| --- | --- |
+| `index.md` | `index.mdx` |
+| `quickstart.md` | `quickstart.mdx` |
+| `auth.md` | `concepts/authentication.mdx` |
+| `rate-limit.md` | `concepts/rate-limits.mdx` |
+| `errors.md` | `concepts/errors.mdx` |
+| `examples.md` | `guides/examples.mdx` |
+| `advanced/inference.md` | `concepts/inference.mdx` |
+| `api/*.md` + `reference.mdx` | `api-reference/openapi.json` (autogen) |
+| `changelog.md` | `guides/changelog.mdx` |
+| `env.md` | (eliminado — eran vars del backend Python legacy) |
+
+Las URLs nuevas no preservan los paths viejos. Si necesitas redirects para SEO, agrégalos en `docs.json → redirects`.

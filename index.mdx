@@ -1,97 +1,58 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Veripay"
+sidebarTitle: "Introducción"
+description: "Gateway SaaS para validar y descargar Comprobantes Electrónicos de Pago (CEP) de SPEI/Banxico desde una sola API."
+mode: "wide"
 ---
 
-## Setting up
-
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
+<Card title="¿Qué es Veripay?" icon="bolt" horizontal>
+  Una API enterprise que automatiza la validación y descarga de **CEPs (Comprobantes Electrónicos de Pago)** de Banxico. Reemplaza horas de trabajo manual por una llamada HTTP.
 </Card>
 
-## Make it yours
+## Casos de uso
 
-Design a docs site that looks great and empowers your users.
+<CardGroup cols={2}>
+  <Card title="Conciliación SPEI" icon="scale-balanced">
+    Confirma transferencias recibidas/emitidas contra Banxico antes de liberar fondos o productos.
+  </Card>
+  <Card title="Onboarding KYC" icon="user-check">
+    Valida un comprobante de transferencia como prueba de propiedad de cuenta.
+  </Card>
+  <Card title="Operaciones contables" icon="receipt">
+    Descarga el CEP firmado en PDF/XML para tu archivo fiscal y facturación.
+  </Card>
+  <Card title="Detección de fraude" icon="shield-halved">
+    Verifica que la transferencia exista realmente en Banxico antes de procesarla.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+## Cómo funciona
 
-## Create beautiful pages
+<Steps>
+  <Step title="Crea tu cuenta">
+    Regístrate en [veripay.datagora.mx](https://veripay.datagora.mx/signup). Plan gratuito con **1,000 requests/mes**.
+  </Step>
+  <Step title="Genera una API key">
+    En el [dashboard](https://veripay.datagora.mx/keys) crea una API key (`vk_live_...`). La verás **una sola vez**.
+  </Step>
+  <Step title="Llama la API">
+    `POST` a `/api/v1/cep/xml_auto` con `fecha`, `clave_rastreo`, `cuenta` y `monto`. Recibe el CEP en el formato que prefieras.
+  </Step>
+</Steps>
 
-Everything you need to create world-class documentation.
+## Próximos pasos
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Tu primera llamada en menos de 5 minutos.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Referencia API" icon="code" href="/api-reference/introduction">
+    Todos los endpoints con playground interactivo.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Autenticación" icon="key" href="/concepts/authentication">
+    Cómo funcionan las API keys y la firma HMAC.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Modos auto" icon="wand-magic-sparkles" href="/concepts/inference">
+    Cómo inferimos emisor/receptor desde la CLABE.
   </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+</CardGroup>

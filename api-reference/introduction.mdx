@@ -1,33 +1,52 @@
 ---
-title: 'Introduction'
-description: 'Example section for showcasing API endpoints'
+title: "Introducción"
+description: "Referencia interactiva de la API de Veripay generada desde OpenAPI 3.1."
 ---
 
-<Note>
-  If you're not looking to build API reference documentation, you can delete
-  this section by removing the api-reference folder.
-</Note>
+## Base URL
 
-## Welcome
-
-There are two ways to build API documentation: [OpenAPI](https://mintlify.com/docs/api-playground/openapi/setup) and [MDX components](https://mintlify.com/docs/api-playground/mdx/configuration). For the starter kit, we are using the following OpenAPI specification.
-
-<Card
-  title="Plant Store Endpoints"
-  icon="leaf"
-  href="https://github.com/mintlify/starter/blob/main/api-reference/openapi.json"
->
-  View the OpenAPI specification file
-</Card>
-
-## Authentication
-
-All API endpoints are authenticated using Bearer tokens and picked up from the specification file.
-
-```json
-"security": [
-  {
-    "bearerAuth": []
-  }
-]
 ```
+https://veripay.datagora.mx/api
+```
+
+Todos los endpoints públicos están bajo el prefijo `/v1/cep/*`. Las rutas de gestión (`/keys`, `/admin/*`) usan **sesión de Supabase** y no son consumibles desde código de cliente.
+
+## Autenticación
+
+```http
+x-api-key: vk_live_xxxxxxxx.SECRETO
+```
+
+Genera tu key en el [dashboard](https://veripay.datagora.mx/keys). Detalles en [Autenticación](/concepts/authentication).
+
+## Convenciones
+
+| | |
+| --- | --- |
+| **Encoding** | UTF-8 |
+| **Content-Type request** | `application/json` |
+| **Errores** | JSON `{ error, message, details? }` — ver [Errores](/concepts/errors) |
+| **Versionado** | Prefijo `/v1`. Cambios breaking subirán a `/v2`. |
+| **Idempotencia** | Las descargas son seguras de reintentar; el CEP es inmutable por (`fecha`, `clave_rastreo`, `monto`). |
+| **Timeout sugerido** | `15s` por request |
+
+## Tipos de endpoints CEP
+
+<CardGroup cols={2}>
+  <Card title="Modo explícito" icon="bullseye">
+    `/v1/cep/{xml,pdf,base64,xml_base64}` — requieren `emisor` y `receptor` (códigos Banxico de 5 dígitos).
+  </Card>
+  <Card title="Modo auto" icon="wand-magic-sparkles">
+    `/v1/cep/{xml,pdf,zip}_auto` — infieren emisor/receptor desde la `cuenta`. Ver [Inferencia](/concepts/inference).
+  </Card>
+</CardGroup>
+
+## Headers de respuesta útiles
+
+| Header | Significado |
+| --- | --- |
+| `X-Inferred-Emisor` | Código Banxico inferido (sólo `_auto`) |
+| `X-Inferred-Receptor` | Código Banxico inferido (sólo `_auto`) |
+| `X-Date-Used` | Fecha exacta consultada en Banxico |
+| `X-Attempts` | Intentos realizados antes del hit |
+| `X-Request-Id` | ID único del request, úsalo al contactar soporte |

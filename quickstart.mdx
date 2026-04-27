@@ -1,80 +1,120 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Descarga tu primer CEP en menos de 5 minutos."
 ---
 
-## Get started in three steps
+<Info>
+  Necesitas una cuenta de Veripay y una API key. Crea ambas gratis en el [dashboard](https://veripay.datagora.mx/signup).
+</Info>
 
-Get your documentation site running locally and make your first customization.
+## 1. Crear una API key
 
-### Step 1: Set up your local environment
+1. Inicia sesión en [veripay.datagora.mx/dashboard](https://veripay.datagora.mx/dashboard).
+2. Ve a **API keys → Crear**.
+3. Asigna un nombre descriptivo (p. ej. `backend-prod`).
+4. Copia el valor `vk_live_...`. **Sólo se muestra una vez.**
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Warning>
+  Guarda la key como secreto en tu backend. Nunca la expongas en frontend ni la subas a Git.
+</Warning>
 
-### Step 2: Deploy your changes
+## 2. Hacer tu primera llamada
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+El endpoint **`POST /api/v1/cep/xml_auto`** descarga el CEP en XML e infiere automáticamente emisor y receptor a partir de la CLABE.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+<CodeGroup>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+```bash curl
+curl -sS -X POST "https://veripay.datagora.mx/api/v1/cep/xml_auto" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: vk_live_xxxxxxxx.SECRETO" \
+  -d '{
+    "fecha": "2025-08-15",
+    "clave_rastreo": "CR12345678",
+    "cuenta": "012180001234567890",
+    "monto": 1234.56
+  }' \
+  --output cep.xml
+```
 
-### Step 3: Go live
+```python python
+import requests
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+resp = requests.post(
+    "https://veripay.datagora.mx/api/v1/cep/xml_auto",
+    headers={"x-api-key": "vk_live_xxxxxxxx.SECRETO"},
+    json={
+        "fecha": "2025-08-15",
+        "clave_rastreo": "CR12345678",
+        "cuenta": "012180001234567890",
+        "monto": 1234.56,
+    },
+    timeout=15,
+)
+resp.raise_for_status()
+open("cep.xml", "wb").write(resp.content)
+```
 
-## Next steps
+```javascript node
+const res = await fetch("https://veripay.datagora.mx/api/v1/cep/xml_auto", {
+  method: "POST",
+  headers: {
+    "content-type": "application/json",
+    "x-api-key": "vk_live_xxxxxxxx.SECRETO",
+  },
+  body: JSON.stringify({
+    fecha: "2025-08-15",
+    clave_rastreo: "CR12345678",
+    cuenta: "012180001234567890",
+    monto: 1234.56,
+  }),
+});
+if (!res.ok) throw new Error(await res.text());
+const buf = Buffer.from(await res.arrayBuffer());
+require("fs").writeFileSync("cep.xml", buf);
+```
 
-Now that you have your docs running, explore these key features:
+```go go
+package main
 
-<CardGroup cols={2}>
+import (
+  "bytes"
+  "io"
+  "net/http"
+  "os"
+)
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
+func main() {
+  body := bytes.NewBufferString(`{"fecha":"2025-08-15","clave_rastreo":"CR12345678","cuenta":"012180001234567890","monto":1234.56}`)
+  req, _ := http.NewRequest("POST", "https://veripay.datagora.mx/api/v1/cep/xml_auto", body)
+  req.Header.Set("content-type", "application/json")
+  req.Header.Set("x-api-key", "vk_live_xxxxxxxx.SECRETO")
+  res, _ := http.DefaultClient.Do(req)
+  defer res.Body.Close()
+  data, _ := io.ReadAll(res.Body)
+  os.WriteFile("cep.xml", data, 0644)
+}
+```
+
+</CodeGroup>
+
+## 3. Interpretar la respuesta
+
+- **`200 OK`** + cuerpo binario XML → CEP encontrado y firmado por Banxico.
+- Headers `X-Inferred-Emisor` / `X-Inferred-Receptor` te indican qué dedujo el gateway.
+- **`404 NOT_FOUND`** → Banxico no tiene registro con esos parámetros (revisa `fecha` ±1 día y `monto` exacto).
+- **`400 INFERENCE_FAILED`** → No se pudo inferir el banco; usa la versión sin `_auto` con `emisor`/`receptor` explícitos.
+
+## 4. Otros formatos disponibles
+
+| Endpoint | Devuelve | Cuándo usarlo |
+| --- | --- | --- |
+| `/v1/cep/xml_auto` | `application/xml` | Default, parseable y compacto |
+| `/v1/cep/pdf_auto` | `application/pdf` | Adjuntar a clientes / facturación |
+| `/v1/cep/zip_auto` | `application/zip` | PDF + XML en un solo request |
+| `/v1/cep/base64` | `application/json` | Cliente sin soporte binario |
+| `/v1/cep/xml` | `application/xml` | Si ya conoces emisor + receptor |
+
+<Card title="Siguiente paso" icon="arrow-right" href="/api-reference/introduction">
+  Explora todos los endpoints en la **Referencia API** con playground interactivo.
 </Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

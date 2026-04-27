@@ -1,216 +1,486 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "OpenAPI Plant Store",
-    "description": "A sample API that uses a plant store as an example to demonstrate features in the OpenAPI specification",
-    "license": {
-      "name": "MIT"
-    },
-    "version": "1.0.0"
+    "title": "Veripay API",
+    "version": "1.0.0",
+    "description": "Gateway de Veripay para validar y descargar Comprobantes Electrónicos de Pago (CEP) de SPEI / Banxico. Todas las rutas de CEP requieren un header `x-api-key` válido.",
+    "contact": {
+      "name": "Soporte Veripay",
+      "email": "soporte@datagora.mx",
+      "url": "https://veripay.datagora.mx"
+    }
   },
   "servers": [
     {
-      "url": "http://sandbox.mintlify.com"
+      "url": "https://veripay.datagora.mx/api",
+      "description": "Producción"
     }
   ],
-  "security": [
-    {
-      "bearerAuth": []
-    }
+  "security": [{ "ApiKeyAuth": [] }],
+  "tags": [
+    { "name": "CEP", "description": "Descarga y validación de Comprobantes Electrónicos de Pago" },
+    { "name": "API keys", "description": "Gestión de API keys (requiere sesión Supabase en el dashboard)" }
   ],
   "paths": {
-    "/plants": {
+    "/v1/cep/xml": {
+      "post": {
+        "tags": ["CEP"],
+        "summary": "Descargar CEP en XML",
+        "description": "Descarga el CEP en formato XML cuando ya conoces explícitamente `emisor` y `receptor` (códigos Banxico de 5 dígitos).",
+        "operationId": "cepXml",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CEPRequest" },
+              "example": {
+                "fecha": "2025-08-15",
+                "clave_rastreo": "CR12345678",
+                "emisor": "40012",
+                "receptor": "40021",
+                "cuenta": "012180001234567890",
+                "monto": 1234.56
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CEP encontrado",
+            "content": {
+              "application/xml": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "402": { "$ref": "#/components/responses/QuotaExceeded" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/v1/cep/pdf": {
+      "post": {
+        "tags": ["CEP"],
+        "summary": "Descargar CEP en PDF",
+        "description": "Devuelve el CEP firmado en PDF (mismo CEP que XML pero formateado por Banxico).",
+        "operationId": "cepPdf",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CEPRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CEP encontrado",
+            "content": {
+              "application/pdf": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "402": { "$ref": "#/components/responses/QuotaExceeded" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/v1/cep/base64": {
+      "post": {
+        "tags": ["CEP"],
+        "summary": "CEP en base64 (PDF)",
+        "description": "Devuelve el CEP en PDF codificado en base64 dentro de un JSON. Útil cuando tu cliente no puede manejar binarios directamente.",
+        "operationId": "cepBase64",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CEPRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CEP en base64",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Base64Response" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "402": { "$ref": "#/components/responses/QuotaExceeded" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/v1/cep/xml_base64": {
+      "post": {
+        "tags": ["CEP"],
+        "summary": "CEP en base64 (XML)",
+        "description": "Devuelve el CEP en XML codificado en base64 dentro de un JSON.",
+        "operationId": "cepXmlBase64",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CEPRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CEP en base64",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Base64Response" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "402": { "$ref": "#/components/responses/QuotaExceeded" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/v1/cep/xml_auto": {
+      "post": {
+        "tags": ["CEP"],
+        "summary": "Descargar CEP XML (modo auto)",
+        "description": "Igual que `/v1/cep/xml` pero infiere automáticamente `emisor` y `receptor` a partir de la `cuenta` (CLABE o tarjeta). Si no logra deducir, devuelve `400` pidiendo `emisor` explícito.",
+        "operationId": "cepXmlAuto",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CEPRequestAuto" },
+              "example": {
+                "fecha": "2025-08-15",
+                "clave_rastreo": "CR12345678",
+                "cuenta": "012180001234567890",
+                "monto": 1234.56
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CEP encontrado. Headers `X-Inferred-Emisor` / `X-Inferred-Receptor` indican qué se dedujo.",
+            "headers": {
+              "X-Inferred-Emisor": { "schema": { "type": "string" } },
+              "X-Inferred-Receptor": { "schema": { "type": "string" } }
+            },
+            "content": {
+              "application/xml": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InferenceFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "402": { "$ref": "#/components/responses/QuotaExceeded" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/v1/cep/pdf_auto": {
+      "post": {
+        "tags": ["CEP"],
+        "summary": "Descargar CEP PDF (modo auto)",
+        "description": "Versión auto-inferencia de `/v1/cep/pdf`.",
+        "operationId": "cepPdfAuto",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CEPRequestAuto" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CEP encontrado",
+            "content": {
+              "application/pdf": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InferenceFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "402": { "$ref": "#/components/responses/QuotaExceeded" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/v1/cep/zip_auto": {
+      "post": {
+        "tags": ["CEP"],
+        "summary": "Descargar CEP ZIP (PDF + XML, modo auto)",
+        "description": "Devuelve un ZIP con CEP en PDF y XML, usando inferencia automática.",
+        "operationId": "cepZipAuto",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CEPRequestAuto" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CEP encontrado",
+            "content": {
+              "application/zip": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InferenceFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "402": { "$ref": "#/components/responses/QuotaExceeded" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/keys": {
       "get": {
-        "description": "Returns all plants from the system that the user has access to",
+        "tags": ["API keys"],
+        "summary": "Listar API keys del usuario",
+        "description": "Devuelve las API keys del usuario autenticado vía cookie de Supabase. **Esta ruta no acepta `x-api-key`**, está pensada para el dashboard.",
+        "operationId": "listKeys",
+        "security": [{ "SupabaseSession": [] }],
         "parameters": [
           {
-            "name": "limit",
+            "name": "include_revoked",
             "in": "query",
-            "description": "The maximum number of results to return",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
+            "schema": { "type": "boolean", "default": false },
+            "description": "Incluir keys revocadas."
           }
         ],
         "responses": {
           "200": {
-            "description": "Plant response",
+            "description": "Lista de keys",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Plant"
+                  "type": "object",
+                  "properties": {
+                    "keys": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/ApiKey" }
+                    }
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "Unexpected error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
+          "401": { "$ref": "#/components/responses/Unauthorized" }
         }
       },
       "post": {
-        "description": "Creates a new plant in the store",
+        "tags": ["API keys"],
+        "summary": "Crear API key",
+        "description": "Crea una nueva API key. **El campo `api_key` (clave en claro) sólo se devuelve una vez** — guárdalo de inmediato.",
+        "operationId": "createKey",
+        "security": [{ "SupabaseSession": [] }],
         "requestBody": {
-          "description": "Plant to add to the store",
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewPlant"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "plant response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Plant"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "unexpected error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": { "type": "string", "example": "Producción backend" },
+                  "env": {
+                    "type": "string",
+                    "enum": ["live", "test"],
+                    "default": "live"
+                  }
                 }
               }
             }
           }
+        },
+        "responses": {
+          "201": {
+            "description": "Key creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "format": "uuid" },
+                    "prefix": { "type": "string", "example": "vk_live_aB3xQ91p" },
+                    "api_key": {
+                      "type": "string",
+                      "example": "vk_live_aB3xQ91p.SXXXXXXXXXXXXXXXXXXXXXX",
+                      "description": "Clave completa. Sólo se devuelve una vez."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
         }
       }
     },
-    "/plants/{id}": {
+    "/keys/{id}": {
       "delete": {
-        "description": "Deletes a single plant based on the ID supplied",
+        "tags": ["API keys"],
+        "summary": "Revocar API key",
+        "description": "Marca la key como revocada (`revoked_at`). No la elimina físicamente.",
+        "operationId": "revokeKey",
+        "security": [{ "SupabaseSession": [] }],
         "parameters": [
           {
             "name": "id",
             "in": "path",
-            "description": "ID of plant to delete",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           }
         ],
         "responses": {
-          "204": {
-            "description": "Plant deleted",
-            "content": {}
-          },
-          "400": {
-            "description": "unexpected error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  },
-  "webhooks": {
-    "/plant/webhook": {
-      "post": {
-        "description": "Information about a new plant added to the store",
-        "requestBody": {
-          "description": "Plant added to the store",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewPlant"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Return a 200 status to indicate that the data was received successfully"
-          }
+          "204": { "description": "Key revocada" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
     }
   },
   "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "API key con formato `vk_live_xxxxxxxx.SECRETO`. Crea una desde el [dashboard](https://veripay.datagora.mx/keys)."
+      },
+      "SupabaseSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sb-access-token",
+        "description": "Sesión de Supabase emitida al iniciar sesión en el dashboard."
+      }
+    },
     "schemas": {
-      "Plant": {
-        "required": [
-          "name"
-        ],
+      "CEPRequest": {
         "type": "object",
+        "required": ["fecha", "clave_rastreo", "emisor", "receptor", "cuenta", "monto"],
         "properties": {
-          "name": {
-            "description": "The name of the plant",
-            "type": "string"
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha de operación en formato `YYYY-MM-DD`."
           },
-          "tag": {
-            "description": "Tag to specify the type",
-            "type": "string"
+          "clave_rastreo": {
+            "type": "string",
+            "description": "Clave de rastreo del SPEI."
+          },
+          "emisor": {
+            "type": "string",
+            "description": "Código Banxico del banco emisor (5 dígitos)."
+          },
+          "receptor": {
+            "type": "string",
+            "description": "Código Banxico del banco receptor (5 dígitos)."
+          },
+          "cuenta": {
+            "type": "string",
+            "description": "CLABE (18 dígitos) o tarjeta del receptor."
+          },
+          "monto": {
+            "type": "number",
+            "format": "float",
+            "description": "Monto exacto de la transferencia."
           }
         }
       },
-      "NewPlant": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Plant"
+      "CEPRequestAuto": {
+        "type": "object",
+        "required": ["fecha", "clave_rastreo", "cuenta", "monto"],
+        "properties": {
+          "fecha": { "type": "string", "format": "date" },
+          "clave_rastreo": { "type": "string" },
+          "cuenta": { "type": "string", "description": "CLABE o tarjeta del receptor." },
+          "monto": { "type": "number", "format": "float" },
+          "emisor": {
+            "type": "string",
+            "description": "Opcional. Si lo proporcionas se omite la inferencia del emisor."
           },
-          {
-            "required": [
-              "id"
-            ],
-            "type": "object",
-            "properties": {
-              "id": {
-                "description": "Identification number of the plant",
-                "type": "integer",
-                "format": "int64"
-              }
-            }
+          "receptor": {
+            "type": "string",
+            "description": "Opcional. Si lo proporcionas se omite la inferencia del receptor."
           }
-        ]
+        }
       },
-      "Error": {
-        "required": [
-          "error",
-          "message"
-        ],
+      "Base64Response": {
         "type": "object",
         "properties": {
-          "error": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "message": {
-            "type": "string"
-          }
+          "ok": { "type": "boolean", "example": true },
+          "filename": { "type": "string", "example": "cep.pdf" },
+          "content_type": { "type": "string", "example": "application/pdf" },
+          "data": { "type": "string", "format": "byte", "description": "Base64 del archivo." }
+        }
+      },
+      "ApiKey": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "prefix": { "type": "string", "example": "vk_live_aB3xQ91p" },
+          "per_minute": { "type": "integer", "example": 60 },
+          "monthly_quota": { "type": "integer", "example": 1000 },
+          "revoked_at": { "type": ["string", "null"], "format": "date-time" },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string", "example": "INVALID_API_KEY" },
+          "message": { "type": "string", "example": "API key inválida" },
+          "details": { "type": "object", "additionalProperties": true }
         }
       }
     },
-    "securitySchemes": {
-      "bearerAuth": {
-        "type": "http",
-        "scheme": "bearer"
+    "responses": {
+      "BadRequest": {
+        "description": "Petición inválida",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Unauthorized": {
+        "description": "Falta o es inválida la autenticación",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "QuotaExceeded": {
+        "description": "Cuota mensual excedida",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotFound": {
+        "description": "CEP no encontrado en Banxico con esos parámetros",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "RateLimited": {
+        "description": "Rate limit por API key excedido (60/min por defecto)",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "InferenceFailed": {
+        "description": "El gateway no pudo inferir emisor/receptor; envía la versión no-auto.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
       }
     }
   }

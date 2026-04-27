@@ -1,68 +1,92 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Veripay",
+  "description": "Documentación oficial de Veripay — gateway de validación y descarga de Comprobantes Electrónicos de Pago (CEP) de SPEI / Banxico.",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#6366f1",
+    "light": "#818cf8",
+    "dark": "#4f46e5"
   },
   "favicon": "/favicon.svg",
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://veripay.datagora.mx"
+  },
+  "appearance": {
+    "default": "dark"
+  },
+  "background": {
+    "decoration": "gradient"
+  },
+  "fonts": {
+    "family": "Geist"
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Soporte",
+        "href": "mailto:soporte@datagora.mx"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Dashboard",
+      "href": "https://veripay.datagora.mx/dashboard"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentación",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Empezar",
+            "pages": ["index", "quickstart"]
+          },
+          {
+            "group": "Conceptos",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "concepts/authentication",
+              "concepts/rate-limits",
+              "concepts/errors",
+              "concepts/inference"
             ]
           },
           {
-            "group": "Customization",
-            "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "Writing content",
-            "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "AI tools",
-            "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
-            ]
+            "group": "Guías",
+            "pages": ["guides/api-keys", "guides/examples", "guides/changelog"]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Referencia API",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Introducción",
+            "pages": ["api-reference/introduction"]
+          },
+          {
+            "group": "CEP",
+            "openapi": "api-reference/openapi.json",
             "pages": [
-              "api-reference/introduction"
+              "POST /v1/cep/xml",
+              "POST /v1/cep/pdf",
+              "POST /v1/cep/base64",
+              "POST /v1/cep/xml_base64",
+              "POST /v1/cep/xml_auto",
+              "POST /v1/cep/pdf_auto",
+              "POST /v1/cep/zip_auto"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "API keys",
+            "openapi": "api-reference/openapi.json",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "GET /keys",
+              "POST /keys",
+              "DELETE /keys/{id}"
             ]
           }
         ]
@@ -71,52 +95,62 @@
     "global": {
       "anchors": [
         {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
+          "anchor": "Dashboard",
+          "href": "https://veripay.datagora.mx/dashboard",
+          "icon": "gauge"
         },
         {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
+          "anchor": "Status",
+          "href": "https://status.datagora.mx",
+          "icon": "signal"
         }
       ]
     }
   },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
+  "api": {
+    "playground": {
+      "display": "interactive",
+      "proxy": true
+    },
+    "examples": {
+      "languages": ["curl", "python", "javascript", "go", "php"],
+      "defaults": "all"
     }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+      "website": "https://datagora.mx",
+      "github": "https://github.com/datagora-mx"
+    },
+    "links": [
+      {
+        "header": "Producto",
+        "items": [
+          { "label": "Dashboard", "href": "https://veripay.datagora.mx/dashboard" },
+          { "label": "Precios", "href": "https://veripay.datagora.mx#pricing" }
+        ]
+      },
+      {
+        "header": "Recursos",
+        "items": [
+          { "label": "Quickstart", "href": "/quickstart" },
+          { "label": "Referencia API", "href": "/api-reference/introduction" },
+          { "label": "Changelog", "href": "/guides/changelog" }
+        ]
+      },
+      {
+        "header": "Empresa",
+        "items": [
+          { "label": "Datagora", "href": "https://datagora.mx" },
+          { "label": "Contacto", "href": "mailto:soporte@datagora.mx" }
+        ]
+      }
+    ]
+  },
+  "seo": {
+    "indexing": "all"
+  },
+  "search": {
+    "prompt": "Buscar en Veripay docs..."
   }
 }
